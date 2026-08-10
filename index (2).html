@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width,
+      initial-scale=1.0,
+      maximum-scale=1.0,
+      user-scalable=no">
+
+<title>Calculator</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: #111827;
+    font-family: Arial, sans-serif;
+    color: white;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.calculator {
+    width: 100%;
+    max-width: 450px;
+    height: 100vh;
+    margin: auto;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.display {
+    width: 100%;
+    min-height: 190px;
+    padding: 20px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.expression {
+    width: 100%;
+    min-height: 40px;
+    text-align: right;
+    color: #9ca3af;
+    font-size: 25px;
+    word-break: break-all;
+}
+
+.result {
+    width: 100%;
+    text-align: right;
+    font-size: 55px;
+    font-weight: bold;
+    word-break: break-all;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding-bottom: 10px;
+}
+
+button {
+    height: 72px;
+    border: none;
+    border-radius: 20px;
+    background: #1f2937;
+    color: white;
+    font-size: 26px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.25);
+}
+
+button:active {
+    transform: scale(0.93);
+    background: #374151;
+}
+
+.operator {
+    background: #374151;
+    color: #60a5fa;
+    font-size: 30px;
+}
+
+.equals {
+    background: #2563eb;
+    color: white;
+}
+
+.clear {
+    color: #f87171;
+}
+
+.delete {
+    color: #fbbf24;
+}
+
+.zero {
+    grid-column: span 2;
+}
+
+@media (max-height: 650px) {
+
+    .display {
+        min-height: 130px;
+    }
+
+    button {
+        height: 58px;
+    }
+
+    .result {
+        font-size: 42px;
+    }
+
+    .expression {
+        font-size: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+
+    <div class="display">
+
+        <div id="expression"
+             class="expression">
+        </div>
+
+        <div id="result"
+             class="result">
+            0
+        </div>
+
+    </div>
+
+
+    <div class="buttons">
+
+        <!-- ROW 1 -->
+        <button class="clear"
+                onclick="clearAll()">
+            AC
+        </button>
+
+        <button class="delete"
+                onclick="deleteNumber()">
+            ⌫
+        </button>
+
+        <button class="operator"
+                onclick="percentage()">
+            %
+        </button>
+
+        <button class="operator"
+                onclick="chooseOperator('÷')">
+            ÷
+        </button>
+
+
+        <!-- ROW 2 -->
+        <button onclick="number('7')">7</button>
+
+        <button onclick="number('8')">8</button>
+
+        <button onclick="number('9')">9</button>
+
+        <button class="operator"
+                onclick="chooseOperator('×')">
+            ×
+        </button>
+
+
+        <!-- ROW 3 -->
+        <button onclick="number('4')">4</button>
+
+        <button onclick="number('5')">5</button>
+
+        <button onclick="number('6')">6</button>
+
+        <button class="operator"
+                onclick="chooseOperator('−')">
+            −
+        </button>
+
+
+        <!-- ROW 4 -->
+        <button onclick="number('1')">1</button>
+
+        <button onclick="number('2')">2</button>
+
+        <button onclick="number('3')">3</button>
+
+        <button class="operator"
+                onclick="chooseOperator('+')">
+            +
+        </button>
+
+
+        <!-- ROW 5 -->
+        <button class="zero"
+                onclick="number('0')">
+            0
+        </button>
+
+        <button onclick="decimal()">
+            .
+        </button>
+
+        <button class="equals"
+                onclick="calculate()">
+            =
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+let current = "0";
+let previous = null;
+let operator = null;
+let resetScreen = false;
+
+
+const result =
+    document.getElementById("result");
+
+const expression =
+    document.getElementById("expression");
+
+
+
+/* =========================
+   SOUND
+========================= */
+
+let audioContext = null;
+
+function sound() {
+
+    try {
+
+        if (!audioContext) {
+
+            audioContext =
+                new (window.AudioContext ||
+                window.webkitAudioContext)();
+        }
+
+        const oscillator =
+            audioContext.createOscillator();
+
+        const gain =
+            audioContext.createGain();
+
+        oscillator.frequency.value = 600;
+
+        gain.gain.setValueAtTime(
+            0.08,
+            audioContext.currentTime
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioContext.currentTime + 0.06
+        );
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.start();
+
+        oscillator.stop(
+            audioContext.currentTime + 0.06
+        );
+
+    } catch (e) {}
+
+}
+
+
+
+/* =========================
+   VIBRATION
+========================= */
+
+function vibration() {
+
+    try {
+
+        if (navigator.vibrate) {
+
+            navigator.vibrate(20);
+
+        }
+
+    } catch (e) {}
+
+}
+
+
+
+/* =========================
+   BUTTON FEEDBACK
+========================= */
+
+function feedback() {
+
+    sound();
+    vibration();
+
+}
+
+
+
+/* =========================
+   DISPLAY
+========================= */
+
+function updateDisplay() {
+
+    result.textContent = current;
+
+    if (
+        previous !== null &&
+        operator !== null
+    ) {
+
+        expression.textContent =
+            previous + " " + operator;
+
+    } else {
+
+        expression.textContent = "";
+
+    }
+
+}
+
+
+
+/* =========================
+   NUMBER
+========================= */
+
+function number(value) {
+
+    feedback();
+
+    if (current === "Error") {
+
+        current = "0";
+
+    }
+
+    if (resetScreen) {
+
+        current = value;
+        resetScreen = false;
+
+    } else {
+
+        if (current === "0") {
+
+            current = value;
+
+        } else {
+
+            current += value;
+
+        }
+
+    }
+
+    updateDisplay();
+
+}
+
+
+
+/* =========================
+   DECIMAL
+========================= */
+
+function decimal() {
+
+    feedback();
+
+    if (resetScreen) {
+
+        current = "0.";
+        resetScreen = false;
+
+    } else if (!current.includes(".")) {
+
+        current += ".";
+
+    }
+
+    updateDisplay();
+
+}
+
+
+
+/* =========================
+   OPERATOR
+========================= */
+
+function chooseOperator(op) {
+
+    feedback();
+
+    if (current === "Error") {
+
+        clearAll();
+        return;
+
+    }
+
+    if (
+        operator !== null &&
+        !resetScreen
+    ) {
+
+        calculate(false);
+
+    }
+
+    previous = current;
+    operator = op;
+    resetScreen = true;
+
+    updateDisplay();
+
+}
+
+
+
+/* =========================
+   CALCULATE
+========================= */
+
+function calculate(withFeedback = true) {
+
+    if (withFeedback) {
+
+        feedback();
+
+    }
+
+    if (
+        previous === null ||
+        operator === null
+    ) {
+
+        return;
+
+    }
+
+    const first =
+        parseFloat(previous);
+
+    const second =
+        parseFloat(current);
+
+    let answer;
+
+
+    if (operator === "+") {
+
+        answer = first + second;
+
+    }
+
+    else if (operator === "−") {
+
+        answer = first - second;
+
+    }
+
+    else if (operator === "×") {
+
+        answer = first * second;
+
+    }
+
+    else if (operator === "÷") {
+
+        if (second === 0) {
+
+            current = "Error";
+
+            expression.textContent =
+                "Cannot divide by 0";
+
+            result.textContent = "Error";
+
+            previous = null;
+            operator = null;
+
+            return;
+
+        }
+
+        answer = first / second;
+
+    }
+
+
+    answer =
+        Number(answer.toPrecision(12));
+
+
+    expression.textContent =
+        previous + " " +
+        operator + " " +
+        current + " =";
+
+
+    current = String(answer);
+
+    previous = null;
+    operator = null;
+
+    resetScreen = true;
+
+    result.textContent = current;
+
+}
+
+
+
+/* =========================
+   CLEAR
+========================= */
+
+function clearAll() {
+
+    feedback();
+
+    current = "0";
+    previous = null;
+    operator = null;
+    resetScreen = false;
+
+    updateDisplay();
+
+}
+
+
+
+/* =========================
+   DELETE
+========================= */
+
+function deleteNumber() {
+
+    feedback();
+
+    if (
+        resetScreen ||
+        current === "Error"
+    ) {
+
+        return;
+
+    }
+
+    if (current.length > 1) {
+
+        current =
+            current.slice(0, -1);
+
+    } else {
+
+        current = "0";
+
+    }
+
+    updateDisplay();
+
+}
+
+
+
+/* =========================
+   PERCENTAGE
+========================= */
+
+function percentage() {
+
+    feedback();
+
+    if (current === "Error") {
+
+        return;
+
+    }
+
+    current =
+        String(parseFloat(current) / 100);
+
+    updateDisplay();
+
+}
+
+
+
+/* =========================
+   KEYBOARD
+========================= */
+
+document.addEventListener(
+    "keydown",
+    function(event) {
+
+        const key = event.key;
+
+
+        if (
+            key >= "0" &&
+            key <= "9"
+        ) {
+
+            number(key);
+
+        }
+
+
+        else if (key === ".") {
+
+            decimal();
+
+        }
+
+
+        else if (key === "+") {
+
+            chooseOperator("+");
+
+        }
+
+
+        else if (key === "-") {
+
+            chooseOperator("−");
+
+        }
+
+
+        else if (key === "*") {
+
+            chooseOperator("×");
+
+        }
+
+
+        else if (key === "/") {
+
+            event.preventDefault();
+
+            chooseOperator("÷");
+
+        }
+
+
+        else if (
+            key === "Enter" ||
+            key === "="
+        ) {
+
+            calculate();
+
+        }
+
+
+        else if (key === "Backspace") {
+
+            deleteNumber();
+
+        }
+
+
+        else if (key === "Escape") {
+
+            clearAll();
+
+        }
+
+
+        else if (key === "%") {
+
+            percentage();
+
+        }
+
+    }
+);
+
+
+/* START */
+
+updateDisplay();
+
+</script>
+
+</body>
+</html>
